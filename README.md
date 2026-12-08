@@ -8,7 +8,7 @@ kleine **API auf Sliplane**. Die API schreibt sie in eine **PostgreSQL-Datenbank
 ```
 Signavio (JS-Aktion) ──HTTPS + API-Key──▶ themen-api (FastAPI) ──▶ PostgreSQL
                                                ▲
-                     themen-web (Astro) ───────┘  GET /themen über das interne Sliplane-Netz
+                     themen-cas (Astro) ───────┘  GET /themen über das interne Sliplane-Netz
 ```
 
 ![Startseite](docs/screenshot.png)
@@ -49,8 +49,8 @@ miteinander.
    Test: `https://themen-api.sliplane.app/health` antwortet mit `{"status":"ok"}`.
    Die Tabelle `themen` legt die API beim ersten Start selbst an.
 
-### 1.3 Webseite (`themen-web`)
-1. **Deploy Service** → **Repository** → dasselbe Repo.
+### 1.3 Webseite (`themen-cas`)
+1. **Deploy Service** → **Repository** → dasselbe Repo, Name `themen-cas` (ergibt die Adresse `themen-cas.sliplane.app`; der Name bestimmt die Adresse und ist danach fest).
 2. Dockerfile-Pfad `web/Dockerfile`, Docker-Context `web`.
 3. Öffentlich, Port `4321`, Health-Check-Pfad `/health`.
 4. Umgebungsvariable `API_URL=http://themen-api.internal:8000`
