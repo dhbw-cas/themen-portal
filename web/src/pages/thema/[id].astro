@@ -1,0 +1,127 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { datumDE, farbeVon, kartenFarbe, ladeThema, liste, themaUrl } from '../../lib/themen';
+
+const id = Number.parseInt(Astro.params.id ?? '', 10);
+let thema;
+try {
+  thema = Number.isFinite(id) ? await ladeThema(id) : undefined;
+} catch {
+  return new Response('Die Themen können gerade nicht geladen werden.', { status: 503 });
+}
+if (!thema) return new Response(null, { status: 404, statusText: 'Thema nicht gefunden' });
+
+// Kanonische URL mit Titel-Slug erzwingen (z. B. /thema/12 -> /thema/12-titel-des-themas)
+const kanonisch = themaUrl(thema);
+if (decodeURIComponent(Astro.url.pathname) !== kanonisch) return Astro.redirect(kanonisch, 301);
+Astro.response.headers.set('Cache-Control', 'public, max-age=60');
+
+const t = thema;
+const abschnitte = [
+  { titel: 'Kurzbeschreibung und Zielsetzung', text: t.beschreibung },
+  { titel: 'Erforderliche Anwesenheit', text: t.anwesenheit },
+  { titel: 'Einbindung des Dualen Partners', text: t.dualer_partner },
+  { titel: 'Weitere Rahmenbedingungen', text: t.rahmenbedingungen },
+].filter((a) => a.text && a.text.trim());
+
+const absaetze = (s: string) => s.split(/\n\s*\n|\r\n\s*\r\n/).map((x) => x.trim()).filter(Boolean);
+const studiengaenge = liste(t.studiengaenge);
+const schwerpunkte = liste(t.schwerpunkte);
+const sprachen = liste(t.sprachkenntnisse);
+const mailBetreff = encodeURIComponent(`Interesse am Thema: ${t.titel}`);
+---
+
+<Layout titel={t.titel} beschreibung={(t.beschreibung ?? t.titel).slice(0, 160)}>
+  <div class="band" style={`--akzent:${kartenFarbe(t)}`}></div>
+  <div class="container">
+    <nav class="pfad" aria-label="Brotkrumen">
+      <a href="/">Themenbörse</a> <span aria-hidden="true">›</span>
+      <a href={`/?jahr=${t.jahr}#themen`}>{t.jahr}</a> <span aria-hidden="true">›</span>
+      <span aria-current="page">Thema</span>
+    </nav>
+
+    <div class="aufbau">
+      <article>
+        {t.fachgebiet && <p class="fach" style={`color:${kartenFarbe(t)}`}>{t.fachgebiet}</p>}
+        <h1 class="titel-serif">{t.titel}</h1>
+
+        {abschnitte.map((a) => (
+          <section>
+            <h2 class="kapitel">{a.titel}</h2>
+            {absaetze(a.text!).map((x) => <p class="absatz">{x}</p>)}
+          </section>
+        ))}
+
+        <p class="zurueck"><a href={`/?jahr=${t.jahr}#themen`}>‹ Zurück zur Übersicht</a></p>
+      </article>
+
+      <aside class="steckbrief" aria-label="Steckbrief">
+        <h2 class="steckbrief-titel">Steckbrief</h2>
+        <dl>
+          {studiengaenge.length > 0 && (
+            <>
+              <dt>Geeignet für</dt>
+              <dd>{studiengaenge.map((sg) => <span class="chip" style={`background:${farbeVon(sg)}`}>{sg}</span>)}</dd>
+            </>
+          )}
+          {schwerpunkte.length > 0 && (
+            <>
+              <dt>Schwerpunkte</dt>
+              <dd>{schwerpunkte.map((s) => <span class="tag">{s}</span>)}</dd>
+            </>
+          )}
+          {t.projektende && (
+            <>
+              <dt>Projektende (voraussichtlich)</dt>
+              <dd>{datumDE(t.projektende)}</dd>
+            </>
+          )}
+          {sprachen.length > 0 && (
+            <>
+              <dt>Sprachkenntnisse</dt>
+              <dd>{sprachen.join(', ')}</dd>
+            </>
+          )}
+          {t.betreuer_name && (
+            <>
+              <dt>Betreuung</dt>
+              <dd>{t.betreuer_name}</dd>
+            </>
+          )}
+          <dt>Freigegeben für</dt>
+          <dd>{t.jahr}</dd>
+        </dl>
+        {t.betreuer_email ? (
+          <a class="btn voll" href={`mailto:${t.betreuer_email}?subject=${mailBetreff}`}>Interesse melden</a>
+        ) : (
+          <p class="kontakt-hinweis">
+            Interesse? Wenden Sie sich an das Studiengangsmanagement Ihres Studiengangs.
+          </p>
+        )}
+      </aside>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .band { height: 6px; background: var(--akzent); }
+  .pfad { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.9rem; color: var(--grau); padding: 1.4rem 0 2rem; }
+  .pfad a { color: var(--grau); }
+  .pfad a:hover { color: var(--rot); }
+  .aufbau { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 3.5rem; align-items: start; }
+  @media (max-width: 960px) { .aufbau { grid-template-columns: 1fr; gap: 2rem; } }
+  .fach { margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .absatz { margin: 0 0 1rem; max-width: 70ch; white-space: pre-line; }
+  .zurueck { margin-top: 2.5rem; }
+  .steckbrief { background: var(--flaeche); padding: 1.6rem; position: sticky; top: 110px; }
+  @media (max-width: 960px) { .steckbrief { position: static; } }
+  .steckbrief-titel {
+    margin: 0 0 1rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--dunkelgrau);
+  }
+  dl { margin: 0 0 1.4rem; }
+  dt { font-size: 0.8rem; color: var(--grau); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 1rem; }
+  dt:first-child { margin-top: 0; }
+  dd { margin: 0.3rem 0 0; color: var(--dunkelgrau); }
+  .voll { display: block; text-align: center; }
+  .kontakt-hinweis { font-size: 0.92rem; color: var(--grau); margin: 0; border-top: 1px solid #d5d9db; padding-top: 1rem; }
+</style>

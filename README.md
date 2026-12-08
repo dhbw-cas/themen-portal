@@ -1,20 +1,23 @@
-# Themenbörse – Signavio → Sliplane → Streamlit
+# Themenbörse – Signavio → Sliplane → Webseite (DHBW CAS)
 
 Dozierende reichen über einen **Signavio-Workflow** wissenschaftliche Themen ein. Das
 Studiengangsmanagement prüft sie. Freigegebene Themen schickt eine JavaScript-Aktion an eine
 kleine **API auf Sliplane**. Die API schreibt sie in eine **PostgreSQL-Datenbank**, mit Jahr. Eine
-**Streamlit-Webseite** zeigt die Themen nach Jahr gefiltert an.
+**Webseite im Design des DHBW CAS** (Astro/TypeScript) zeigt die Themen für Studierende an.
 
 ```
-Signavio (JS-Aktion) ──HTTPS + API-Key──▶ themen-api (FastAPI) ──▶ PostgreSQL ◀── themen-web (Streamlit)
+Signavio (JS-Aktion) ──HTTPS + API-Key──▶ themen-api (FastAPI) ──▶ PostgreSQL
+                                               ▲
+                     themen-web (Astro) ───────┘  GET /themen über das interne Sliplane-Netz
 ```
 
-![Screenshot](docs/screenshot.png)
+![Startseite](docs/screenshot.png)
+![Detailseite](docs/screenshot-detail.png)
 
 | Ordner | Inhalt |
 |---|---|
 | `api/` | FastAPI-Dienst: `POST /themen` (Upsert), `GET /themen?jahr=`, `DELETE /themen/{id}`, `GET /health` |
-| `web/` | Streamlit-Webseite (Filter nach Jahr, Fachgebiet, Studiengang, Schwerpunkt und Sprache, Volltextsuche, CSV-Export) |
+| `web/` | Webseite für Studierende (Astro + TypeScript, serverseitig gerendert): Filter nach Jahr, Bereich, Studiengang, Fachgebiet, Schwerpunkt und Sprache, Volltextsuche, Detailseite mit eigener URL pro Thema |
 | `signavio/push_thema.js` | Code für die JavaScript-Aktion im Signavio-Workflow |
 | `docker-compose.yml` | Alles lokal testen |
 
@@ -49,16 +52,12 @@ miteinander.
 ### 1.3 Webseite (`themen-web`)
 1. **Deploy Service** → **Repository** → dasselbe Repo.
 2. Dockerfile-Pfad `web/Dockerfile`, Docker-Context `web`.
-3. Öffentlich, Port `8501`, Health-Check-Pfad `/_stcore/health`.
-4. Umgebungsvariablen:
-   - `DATABASE_URL=` derselbe Wert wie bei der API
-   - optional `SEITEN_TITEL` und `SEITEN_UNTERTITEL`
-5. Optional eine eigene Domain hinterlegen, z. B. `themen.<eure-domain>.de`.
+3. Öffentlich, Port `4321`, Health-Check-Pfad `/health`.
+4. Umgebungsvariable `API_URL=http://themen-api.internal:8000`
+   (der interne Hostname der API aus Sliplane). Datenbank-Zugangsdaten braucht die Webseite nicht.
+5. Optional eine eigene Domain hinterlegen, z. B. `themen.cas.dhbw.de`.
 
 Mit Auto-Deploy baut Sliplane jeden Push auf `main` neu.
-
-> Tipp: Für die Webseite einen eigenen DB-Benutzer mit reinen Leserechten anlegen:
-> `CREATE USER themen_web WITH PASSWORD '…'; GRANT SELECT ON themen TO themen_web;`
 
 ---
 
@@ -87,7 +86,8 @@ Mit Auto-Deploy baut Sliplane jeden Push auf `main` neu.
 | Erforderliche Sprachkenntnisse | `erforderlicheSprachkenntnisse` | `sprachkenntnisse` |
 | sonstige erforderliche Sprachkenntnisse | `sonstigeErforderlicheSprachkenntnisse` | ergänzt `sprachkenntnisse` |
 
-Das Skript wandelt Auswahl-, Mehrfachauswahl- und Datumsfelder selbst in Text um. Bei
+Das Skript wandelt Auswahl-, Mehrfachauswahl- und Datumsfelder selbst in Text um. Mehrfachauswahlen
+werden mit `; ` getrennt, weil Studiengangsnamen selbst Kommas enthalten (z. B. „Accounting, Controlling, Taxation“). Bei
 Fachgebiet und Sprachkenntnissen ersetzt der Freitext einen Eintrag „Sonstige/Andere“.
 Das Thema landet im **Jahr der Freigabe**. Wer lieber das Jahr des Projektendes möchte,
 ändert im Skript `var JAHR = new Date().getFullYear();` zu `var JAHR = jahrAus(f.projektende);`.
@@ -103,4 +103,28 @@ docker compose up --build
 curl -X POST localhost:8000/themen -H 'X-API-Key: lokaler-test-key' -H 'content-type: application/json' \
   -d '{"signavio_case_id":"test-1","jahr":2026,"titel":"Testthema","fachgebiet":"Wirtschaftsinformatik","studiengaenge":"Wirtschaftsinformatik, BWL","projektende":"30.09.2027","sprachkenntnisse":"Deutsch"}'
 ```
-Webseite: http://localhost:8501 · API-Doku: http://localhost:8000/docs
+Webseite: http://localhost:4321 · API-Doku: http://localhost:8000/docs
+
+---
+
+## 4. Webseite anpassen (`web/`)
+
+```bash
+cd web
+npm install
+API_URL=http://localhost:8000 npm run dev
+```
+
+| Datei | Inhalt |
+|---|---|
+| `src/styles/global.css` | Farben, Schriften und Grundbausteine im CAS-Design |
+| `src/lib/themen.ts` | Laden der Themen von der API (60 s Cache), Zuordnung Studiengang → Bereich und Farbe |
+| `src/pages/index.astro` | Startseite mit Bereichs-Buttons, Filtern und Themenkarten |
+| `src/pages/thema/[id].astro` | Detailseite eines Themas mit Steckbrief |
+| `src/layouts/Layout.astro` | Kopf- und Fußbereich |
+
+- **Schrift:** Die Hausschrift „Generis“ ist lizenzpflichtig. Verwendet werden die freien Schriften Source Sans 3
+  und Source Serif 4. Mit Lizenz in `global.css` die Variablen `--schrift-sans` und `--schrift-serif` anpassen.
+- **Logo:** Im Kopf steht eine Wortmarke. Das offizielle Logo als `web/public/logo.svg` ablegen und in
+  `Layout.astro` statt `.marke-logo` einbinden.
+- **Neue Studiengänge:** In `src/lib/themen.ts` in `STUDIENGANG_BEREICH` ergänzen, damit Farbe und Bereichsfilter stimmen.

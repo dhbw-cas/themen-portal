@@ -1,0 +1,113 @@
+/*
+ * Gestaltung angelehnt an das Corporate Design des DHBW CAS (cas.dhbw.de).
+ * Die Hausschrift "Generis" ist lizenzpflichtig; hier werden die freien Schriften
+ * Source Sans 3 / Source Serif 4 verwendet. Mit Lizenz: --schrift-sans / --schrift-serif ersetzen.
+ */
+@import '@fontsource/source-sans-3/400.css';
+@import '@fontsource/source-sans-3/600.css';
+@import '@fontsource/source-sans-3/700.css';
+@import '@fontsource/source-serif-4/400-italic.css';
+
+:root {
+  --rot: #e2001a;
+  --rot-dunkel: #b80015;
+  --dunkelgrau: #3d4548;
+  --grau: #5c6971;
+  --text: #414141;
+  --hellgrau: #e5e5e5;
+  --flaeche: #f4f5f5;
+  --overlay: rgba(57, 70, 78, 0.85);
+  --wirtschaft: #003a68;
+  --technik: #2e8094;
+  --sozialwesen: #97103c;
+  --gesundheit: #358433;
+  --schrift-sans: 'Source Sans 3', 'Generis Sans W01 Regular', system-ui, sans-serif;
+  --schrift-serif: 'Source Serif 4', 'Generis Serif W01 Italic', Georgia, serif;
+  --breite: 1240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--schrift-sans);
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--text);
+  background: #fff;
+}
+
+a { color: var(--rot); }
+a:hover { color: var(--rot-dunkel); }
+
+:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
+
+.container { max-width: var(--breite); margin: 0 auto; padding: 0 24px; }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Überschriften wie auf cas.dhbw.de: kursive Serife + kurzer roter Strich */
+.titel-serif {
+  font-family: var(--schrift-serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--dunkelgrau);
+  font-size: clamp(1.7rem, 3vw, 2.1rem);
+  line-height: 1.25;
+  margin: 0 0 1.4rem;
+}
+.titel-serif::after {
+  content: '';
+  display: block;
+  width: 80px;
+  height: 2px;
+  background: var(--rot);
+  margin-top: 1rem;
+}
+
+.kapitel {
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--dunkelgrau);
+  font-size: 1.05rem;
+  margin: 2rem 0 0.6rem;
+}
+
+/* Buttons: eckig, flach */
+.btn {
+  display: inline-block;
+  border: 0;
+  background: var(--rot);
+  color: #fff;
+  font: 600 0.95rem/1 var(--schrift-sans);
+  padding: 0.85rem 1.3rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover { background: var(--rot-dunkel); color: #fff; }
+.btn-grau { background: var(--dunkelgrau); }
+.btn-grau:hover { background: #2b3133; }
+
+.chip {
+  display: inline-block;
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  padding: 0.25rem 0.6rem;
+  margin: 0 0.35rem 0.35rem 0;
+}
+.tag {
+  display: inline-block;
+  font-size: 0.8rem;
+  padding: 0.15rem 0.5rem;
+  margin: 0 0.35rem 0.35rem 0;
+  border: 1px solid var(--hellgrau);
+  color: var(--grau);
+  background: #fff;
+}

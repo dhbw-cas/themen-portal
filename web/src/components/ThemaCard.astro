@@ -1,0 +1,76 @@
+---
+import { datumDE, farbeVon, kartenFarbe, liste, themaUrl, type Thema } from '../lib/themen';
+
+interface Props { thema: Thema }
+const { thema: t } = Astro.props;
+const studiengaenge = liste(t.studiengaenge);
+const schwerpunkte = liste(t.schwerpunkte);
+const abstract = (t.beschreibung ?? '').replace(/\s+/g, ' ').trim();
+const kurz = abstract.length > 220 ? abstract.slice(0, 217).replace(/\s+\S*$/, '') + ' …' : abstract;
+---
+
+<article class="karte" style={`--akzent:${kartenFarbe(t)}`}>
+  {t.fachgebiet && <p class="karte-fach">{t.fachgebiet}</p>}
+  <h3 class="karte-titel"><a href={themaUrl(t)}>{t.titel}</a></h3>
+  {kurz && <p class="karte-text">{kurz}</p>}
+
+  {studiengaenge.length > 0 && (
+    <div class="karte-sg" aria-label="Geeignete Studiengänge">
+      {studiengaenge.map((sg) => <span class="chip" style={`background:${farbeVon(sg)}`}>{sg}</span>)}
+    </div>
+  )}
+
+  {schwerpunkte.length > 0 && (
+    <div aria-label="Schwerpunkte">{schwerpunkte.map((s) => <span class="tag">{s}</span>)}</div>
+  )}
+
+  <div class="karte-fuss">
+    <span class="karte-meta">
+      {t.projektende && <span>Projektende {datumDE(t.projektende)}</span>}
+      {t.sprachkenntnisse && <span>{liste(t.sprachkenntnisse).join(', ')}</span>}
+    </span>
+    <a class="karte-mehr" href={themaUrl(t)} aria-hidden="true" tabindex="-1">Details ›</a>
+  </div>
+</article>
+
+<style>
+  .karte {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid var(--hellgrau);
+    border-top: 5px solid var(--akzent);
+    padding: 1.3rem 1.4rem 1.1rem;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .karte:hover { box-shadow: 0 8px 24px rgba(61, 69, 72, 0.14); transform: translateY(-2px); }
+  .karte-fach {
+    margin: 0 0 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--akzent);
+  }
+  .karte-titel { margin: 0 0 0.6rem; font-size: 1.22rem; line-height: 1.3; font-weight: 700; color: var(--dunkelgrau); }
+  .karte-titel a { color: inherit; text-decoration: none; }
+  /* ganze Karte klickbar */
+  .karte-titel a::after { content: ''; position: absolute; inset: 0; }
+  .karte-titel a:hover { color: var(--rot); }
+  .karte-text { margin: 0 0 1rem; font-size: 0.98rem; color: var(--text); }
+  .karte-sg { margin-bottom: 0.4rem; }
+  .karte-fuss {
+    margin-top: auto;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--hellgrau);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    font-size: 0.85rem;
+    color: var(--grau);
+  }
+  .karte-meta { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+  .karte-mehr { color: var(--rot); font-weight: 600; text-decoration: none; white-space: nowrap; }
+</style>

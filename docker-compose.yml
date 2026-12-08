@@ -17,8 +17,8 @@ services:
   web:
     build: ./web
     environment:
-      DATABASE_URL: postgresql://themen:themen@db:5432/themen
-    ports: ["8501:8501"]
+      API_URL: http://api:8000
+    ports: ["4321:4321"]
     depends_on: [api]
 volumes:
   dbdata:

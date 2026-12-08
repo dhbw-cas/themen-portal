@@ -1,0 +1,99 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  titel: string;
+  beschreibung?: string;
+}
+
+const { titel, beschreibung = 'Themen für wissenschaftliche Arbeiten am DHBW Center for Advanced Studies – eingereicht von Dozierenden, freigegeben vom Studiengangsmanagement.' } = Astro.props;
+const seitenTitel = titel === 'Themenbörse' ? 'Themenbörse | DHBW CAS' : `${titel} | Themenbörse DHBW CAS`;
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{seitenTitel}</title>
+    <meta name="description" content={beschreibung} />
+    <meta property="og:title" content={seitenTitel} />
+    <meta property="og:description" content={beschreibung} />
+    <meta name="theme-color" content="#e2001a" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip visually-hidden" href="#inhalt">Zum Inhalt springen</a>
+
+    <header class="kopf">
+      <div class="container kopf-innen">
+        <a class="marke" href="/" aria-label="Themenbörse des DHBW CAS – Startseite">
+          <span class="marke-logo" aria-hidden="true"><span></span><span></span></span>
+          <span class="marke-text">
+            <span class="marke-dhbw"><b>DHBW</b> CAS</span>
+            <span class="marke-sub">Center for Advanced Studies</span>
+          </span>
+        </a>
+        <nav class="kopf-nav" aria-label="Hauptnavigation">
+          <a class="kopf-link" href="https://www.cas.dhbw.de/" rel="noopener">cas.dhbw.de ↗</a>
+          <a class="kopf-block" href="/#themen">Themenbörse</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="inhalt">
+      <slot />
+    </main>
+
+    <footer class="fuss">
+      <div class="container fuss-innen">
+        <div>
+          <strong>DHBW Center for Advanced Studies</strong><br />
+          Themenbörse für wissenschaftliche Arbeiten
+        </div>
+        <nav aria-label="Rechtliches">
+          <a href="https://www.cas.dhbw.de/impressum/" rel="noopener">Impressum</a>
+          <a href="https://www.cas.dhbw.de/datenschutz/" rel="noopener">Datenschutz</a>
+          <a href="https://www.cas.dhbw.de/" rel="noopener">cas.dhbw.de</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .skip:focus {
+    position: fixed !important; top: 8px; left: 8px; width: auto; height: auto; clip: auto;
+    background: #fff; padding: 0.5rem 1rem; z-index: 10;
+  }
+  .kopf { background: #fff; border-bottom: 1px solid var(--hellgrau); position: sticky; top: 0; z-index: 5; }
+  .kopf-innen { display: flex; align-items: stretch; justify-content: space-between; min-height: 88px; }
+  .marke { display: flex; align-items: center; gap: 0.8rem; text-decoration: none; color: var(--grau); }
+  .marke-logo { position: relative; width: 44px; height: 44px; flex: none; }
+  .marke-logo span:first-child { position: absolute; left: 0; top: 8px; width: 28px; height: 28px; background: var(--rot); }
+  .marke-logo span:last-child { position: absolute; left: 16px; top: 0; width: 28px; height: 28px; background: var(--grau); mix-blend-mode: multiply; }
+  .marke-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .marke-dhbw { font-size: 1.6rem; color: var(--grau); letter-spacing: 0.01em; }
+  .marke-dhbw b { color: var(--rot); font-weight: 600; }
+  .marke-sub { font-size: 0.72rem; color: var(--grau); margin-top: 0.15rem; }
+  .kopf-nav { display: flex; align-items: stretch; gap: 1.5rem; }
+  .kopf-link { align-self: center; color: var(--dunkelgrau); text-decoration: none; font-size: 0.95rem; }
+  .kopf-link:hover { color: var(--rot); }
+  .kopf-block {
+    display: flex; align-items: center; padding: 0 1.8rem; background: var(--dunkelgrau); color: #fff;
+    text-decoration: none; font-size: 1.15rem;
+  }
+  .kopf-block:hover { background: #2b3133; color: #fff; }
+  @media (max-width: 640px) {
+    .kopf-innen { min-height: 68px; }
+    .kopf-link { display: none; }
+    .kopf-block { padding: 0 1rem; font-size: 1rem; }
+    .marke-sub { display: none; }
+  }
+
+  .fuss { background: var(--dunkelgrau); color: var(--hellgrau); margin-top: 4rem; font-size: 0.95rem; }
+  .fuss-innen { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: space-between; padding-top: 2.2rem; padding-bottom: 2.2rem; }
+  .fuss nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+  .fuss a { color: var(--hellgrau); text-decoration: none; }
+  .fuss a:hover { color: #fff; text-decoration: underline; }
+</style>

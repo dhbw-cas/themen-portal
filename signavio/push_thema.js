@@ -54,8 +54,9 @@ var f = {
 function text(v) {
   if (v === null || v === undefined || v === '') return null;
   if (Array.isArray(v)) {
+    // Trennzeichen "; ", weil Studiengangsnamen selbst Kommas enthalten (z. B. "Accounting, Controlling, Taxation")
     var teile = v.map(text).filter(function (x) { return x; });
-    return teile.length ? teile.join(', ') : null;
+    return teile.length ? teile.join('; ') : null;
   }
   if (v instanceof Date) return v.toISOString();
   if (typeof v === 'object') {
@@ -87,11 +88,11 @@ function jahrAus(v) {
 
 // Auswahl + Freitext zusammenführen; Einträge wie "Sonstige"/"Andere" werden durch den Freitext ersetzt
 function mitFreitext(auswahl, freitext) {
-  var liste = (text(auswahl) || '').split(',').map(function (s) { return s.trim(); })
+  var liste = (text(auswahl) || '').split(';').map(function (s) { return s.trim(); })
     .filter(function (s) { return s && !/^(sonstig|andere|weitere)/i.test(s); });
   var frei = text(freitext);
   if (frei) liste.push(frei);
-  return liste.length ? liste.join(', ') : null;
+  return liste.length ? liste.join('; ') : null;
 }
 
 function slug(s) {

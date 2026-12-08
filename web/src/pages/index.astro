@@ -1,0 +1,248 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ThemaCard from '../components/ThemaCard.astro';
+import { BEREICHE, bereicheVon, eindeutig, ladeThemen, liste, type Bereich, type Thema } from '../lib/themen';
+
+let alle: Thema[] = [];
+let fehler = false;
+try {
+  alle = await ladeThemen();
+} catch {
+  fehler = true;
+}
+Astro.response.headers.set('Cache-Control', 'public, max-age=60');
+
+const p = Astro.url.searchParams;
+const jahre = [...new Set(alle.map((t) => t.jahr))].sort((a, b) => b - a);
+const jahrParam = Number(p.get('jahr'));
+const jahr = jahre.includes(jahrParam) ? jahrParam : jahre[0];
+const bereich = (p.get('bereich') ?? '') as Bereich | '';
+const studiengang = p.get('studiengang') ?? '';
+const fachgebiet = p.get('fachgebiet') ?? '';
+const schwerpunkt = p.get('schwerpunkt') ?? '';
+const sprache = p.get('sprache') ?? '';
+const q = (p.get('q') ?? '').trim();
+
+const imJahr = alle.filter((t) => t.jahr === jahr);
+const optionen = {
+  studiengang: eindeutig(imJahr.flatMap((t) => liste(t.studiengaenge))),
+  fachgebiet: eindeutig(imJahr.flatMap((t) => (t.fachgebiet ? [t.fachgebiet] : []))),
+  schwerpunkt: eindeutig(imJahr.flatMap((t) => liste(t.schwerpunkte))),
+  sprache: eindeutig(imJahr.flatMap((t) => liste(t.sprachkenntnisse))),
+};
+
+const suchtext = (t: Thema) =>
+  [t.titel, t.beschreibung, t.fachgebiet, t.studiengaenge, t.schwerpunkte, t.anwesenheit, t.dualer_partner, t.rahmenbedingungen]
+    .join(' ')
+    .toLowerCase();
+
+const treffer = imJahr.filter(
+  (t) =>
+    (!bereich || bereicheVon(t).includes(bereich)) &&
+    (!studiengang || liste(t.studiengaenge).includes(studiengang)) &&
+    (!fachgebiet || t.fachgebiet === fachgebiet) &&
+    (!schwerpunkt || liste(t.schwerpunkte).includes(schwerpunkt)) &&
+    (!sprache || liste(t.sprachkenntnisse).includes(sprache)) &&
+    (!q || q.toLowerCase().split(/\s+/).every((w) => suchtext(t).includes(w))),
+);
+
+const filterAktiv = !!(bereich || studiengang || fachgebiet || schwerpunkt || sprache || q);
+
+/** Link mit geänderten Filtern (für Bereichs-Buttons) */
+function link(aenderung: Record<string, string>) {
+  const u = new URLSearchParams(p);
+  for (const [k, v] of Object.entries(aenderung)) v ? u.set(k, v) : u.delete(k);
+  if (jahr) u.set('jahr', String(jahr));
+  const s = u.toString();
+  return s ? `/?${s}#themen` : '/#themen';
+}
+const bereichAnzahl = (b: Bereich) => imJahr.filter((t) => bereicheVon(t).includes(b)).length;
+---
+
+<Layout titel="Themenbörse">
+  <section class="hero">
+    <div class="hero-flaeche" aria-hidden="true"></div>
+    <div class="container hero-innen">
+      <p class="hero-label">Themen für wissenschaftliche Arbeiten</p>
+      <h1 class="hero-titel">Themenbörse des DHBW CAS</h1>
+      <p class="hero-text">
+        Dozierende schlagen Themen vor, das Studiengangsmanagement prüft und gibt sie frei. Finden Sie hier ein
+        passendes Thema für Ihre Projekt- oder Masterarbeit.
+      </p>
+      <a class="btn" href="#themen">Themen entdecken ›</a>
+    </div>
+  </section>
+
+  <section class="container" id="themen" aria-labelledby="themen-titel">
+    <div class="kopfzeile">
+      <h2 class="titel-serif" id="themen-titel">Freigegebene Themen {jahr}</h2>
+      {jahre.length > 1 && (
+        <nav class="jahre" aria-label="Jahr wählen">
+          {jahre.map((j) => (
+            <a href={`/?jahr=${j}#themen`} aria-current={j === jahr ? 'page' : undefined}>{j}</a>
+          ))}
+        </nav>
+      )}
+    </div>
+
+    {fehler ? (
+      <div class="hinweis">Die Themen können gerade nicht geladen werden. Bitte versuchen Sie es in wenigen Minuten erneut.</div>
+    ) : alle.length === 0 ? (
+      <div class="hinweis">Aktuell sind noch keine Themen freigegeben. Schauen Sie bald wieder vorbei.</div>
+    ) : (
+      <>
+        <nav class="bereiche" aria-label="Nach Bereich filtern">
+          <a class="bereich alle" href={link({ bereich: '' })} aria-current={!bereich ? 'true' : undefined}>Alle anzeigen</a>
+          {(Object.keys(BEREICHE) as Bereich[]).map((b) => (
+            <a
+              class="bereich"
+              style={`--farbe:${BEREICHE[b].farbe}`}
+              href={link({ bereich: b === bereich ? '' : b })}
+              aria-current={b === bereich ? 'true' : undefined}
+              data-leer={bereichAnzahl(b) === 0 ? '' : undefined}
+            >
+              {BEREICHE[b].name} <span class="anzahl">{bereichAnzahl(b)}</span>
+            </a>
+          ))}
+        </nav>
+
+        <form class="filter" method="get" action="/#themen" role="search">
+          <input type="hidden" name="jahr" value={jahr} />
+          {bereich && <input type="hidden" name="bereich" value={bereich} />}
+          <label class="feld feld-suche">
+            <span>Suche</span>
+            <input type="search" name="q" value={q} placeholder="Titel, Abstract, Stichwort …" />
+          </label>
+          <label class="feld">
+            <span>Studiengang</span>
+            <select name="studiengang" data-auto>
+              <option value="">Alle</option>
+              {optionen.studiengang.map((o) => <option selected={o === studiengang}>{o}</option>)}
+            </select>
+          </label>
+          <label class="feld">
+            <span>Fachgebiet</span>
+            <select name="fachgebiet" data-auto>
+              <option value="">Alle</option>
+              {optionen.fachgebiet.map((o) => <option selected={o === fachgebiet}>{o}</option>)}
+            </select>
+          </label>
+          <label class="feld">
+            <span>Schwerpunkt</span>
+            <select name="schwerpunkt" data-auto>
+              <option value="">Alle</option>
+              {optionen.schwerpunkt.map((o) => <option selected={o === schwerpunkt}>{o}</option>)}
+            </select>
+          </label>
+          <label class="feld">
+            <span>Sprache</span>
+            <select name="sprache" data-auto>
+              <option value="">Alle</option>
+              {optionen.sprache.map((o) => <option selected={o === sprache}>{o}</option>)}
+            </select>
+          </label>
+          <div class="filter-aktionen">
+            <button class="btn btn-grau" type="submit">Filtern</button>
+            {filterAktiv && <a class="zuruecksetzen" href={`/?jahr=${jahr}#themen`}>Zurücksetzen</a>}
+          </div>
+        </form>
+
+        <p class="ergebnis" aria-live="polite">
+          <strong>{treffer.length}</strong> {treffer.length === 1 ? 'Thema' : 'Themen'}
+          {filterAktiv ? ` von ${imJahr.length} gefunden` : ` im Jahr ${jahr}`}
+        </p>
+
+        {treffer.length > 0 ? (
+          <div class="raster">{treffer.map((t) => <ThemaCard thema={t} />)}</div>
+        ) : (
+          <div class="hinweis">
+            Keine Themen für diese Auswahl. <a href={`/?jahr=${jahr}#themen`}>Filter zurücksetzen</a>
+          </div>
+        )}
+      </>
+    )}
+  </section>
+</Layout>
+
+<script>
+  // Auswahlfelder sofort anwenden (ohne JavaScript greift der Button "Filtern")
+  document.querySelectorAll<HTMLSelectElement>('select[data-auto]').forEach((s) =>
+    s.addEventListener('change', () => s.form?.submit()),
+  );
+</script>
+
+<style>
+  .hero { position: relative; background: var(--dunkelgrau); color: #fff; overflow: hidden; }
+  .hero-flaeche {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, rgba(61,69,72,1) 0%, rgba(61,69,72,.92) 45%, rgba(61,69,72,.55) 100%),
+      repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 22px);
+  }
+  .hero-flaeche::after {
+    content: ''; position: absolute; right: 8%; top: 50%; width: 220px; height: 220px;
+    transform: translateY(-50%); background: var(--rot); opacity: .9;
+    box-shadow: 70px -70px 0 0 rgba(92,105,113,.85);
+  }
+  .hero-innen { position: relative; padding-top: 4.5rem; padding-bottom: 4.5rem; max-width: var(--breite); }
+  .hero-label {
+    display: inline-block; margin: 0 0 0.6rem; padding: 0.45rem 0.9rem; background: var(--overlay);
+    font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .hero-titel {
+    font-family: var(--schrift-serif); font-style: italic; font-weight: 400;
+    font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.15; margin: 0 0 1rem; max-width: 18ch;
+  }
+  .hero-text { max-width: 46ch; color: var(--hellgrau); margin: 0 0 1.6rem; font-size: 1.1rem; }
+  @media (max-width: 900px) { .hero-flaeche::after { display: none; } }
+  @media (max-width: 640px) {
+    .hero-innen { padding-top: 2.2rem; padding-bottom: 2.4rem; }
+    .hero-text { font-size: 1rem; }
+    #themen { padding-top: 2.2rem; }
+  }
+
+  #themen { padding-top: 3.2rem; scroll-margin-top: 90px; }
+  .kopfzeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  .jahre { display: flex; gap: 0.4rem; }
+  .jahre a {
+    padding: 0.4rem 0.8rem; border: 1px solid var(--hellgrau); color: var(--dunkelgrau); text-decoration: none; font-size: 0.95rem;
+  }
+  .jahre a[aria-current] { background: var(--dunkelgrau); border-color: var(--dunkelgrau); color: #fff; }
+
+  .bereiche { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0.4rem 0 1.6rem; }
+  .bereich {
+    --farbe: var(--dunkelgrau);
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    padding: 0.85rem 1.4rem; min-width: 150px; justify-content: center;
+    background: var(--farbe); color: #fff; text-decoration: none; text-transform: uppercase; font-size: 0.95rem;
+    border: 2px solid var(--farbe);
+  }
+  .bereich:hover { color: #fff; filter: brightness(1.12); }
+  .bereich.alle { background: #fff; color: var(--dunkelgrau); border-color: var(--dunkelgrau); }
+  .bereich.alle:hover { color: var(--dunkelgrau); background: var(--flaeche); }
+  .bereich[aria-current] { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--farbe); }
+  .bereiche:has([aria-current]:not(.alle)) .bereich:not([aria-current]):not(.alle) { opacity: 0.45; }
+  .bereich[data-leer] { opacity: 0.35; }
+  .anzahl { font-size: 0.8rem; background: rgba(255,255,255,.22); padding: 0.05rem 0.45rem; }
+  .bereich.alle .anzahl { display: none; }
+
+  .filter {
+    display: grid; gap: 1rem; grid-template-columns: 2fr repeat(4, 1fr) auto; align-items: end;
+    background: var(--flaeche); padding: 1.2rem; margin-bottom: 1.4rem;
+  }
+  .feld { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--grau); min-width: 0; }
+  .feld input, .feld select {
+    font: inherit; font-size: 1rem; color: var(--text); padding: 0.6rem 0.7rem;
+    border: 1px solid #c9cdd0; background: #fff; border-radius: 0; width: 100%;
+  }
+  .feld input:focus, .feld select:focus { border-color: var(--rot); outline: none; box-shadow: 0 0 0 2px rgba(226,0,26,.2); }
+  .filter-aktionen { display: flex; align-items: center; gap: 1rem; }
+  .zuruecksetzen { font-size: 0.9rem; white-space: nowrap; }
+  @media (max-width: 1100px) { .filter { grid-template-columns: repeat(2, 1fr); } .feld-suche { grid-column: 1 / -1; } }
+  @media (max-width: 560px) { .filter { grid-template-columns: 1fr; } }
+
+  .ergebnis { color: var(--grau); margin: 0 0 1rem; }
+  .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1.4rem; }
+  @media (max-width: 420px) { .raster { grid-template-columns: 1fr; } }
+  .hinweis { background: var(--flaeche); border-left: 4px solid var(--rot); padding: 1.2rem 1.4rem; }
+</style>
