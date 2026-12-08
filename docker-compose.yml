@@ -1,0 +1,24 @@
+# Nur für den lokalen Test – auf Sliplane wird jeder Dienst einzeln angelegt.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: themen
+      POSTGRES_PASSWORD: themen
+      POSTGRES_DB: themen
+    volumes: [dbdata:/var/lib/postgresql/data]
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://themen:themen@db:5432/themen
+      API_KEY: lokaler-test-key
+    ports: ["8000:8000"]
+    depends_on: [db]
+  web:
+    build: ./web
+    environment:
+      DATABASE_URL: postgresql://themen:themen@db:5432/themen
+    ports: ["8501:8501"]
+    depends_on: [api]
+volumes:
+  dbdata:
