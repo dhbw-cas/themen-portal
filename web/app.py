@@ -39,8 +39,9 @@ def get_engine():
 def load_themen() -> pd.DataFrame:
     query = text(
         """
-        SELECT jahr, titel, beschreibung, art, studiengang, fachgebiet, schlagworte,
-               voraussetzungen, betreuer_name, betreuer_email, freigegeben_am
+        SELECT jahr, titel, beschreibung, fachgebiet, studiengaenge, schwerpunkte,
+               projektende, anwesenheit, dualer_partner, rahmenbedingungen,
+               sprachkenntnisse, betreuer_name, betreuer_email
         FROM themen
         ORDER BY jahr DESC, titel
         """
@@ -53,16 +54,35 @@ def load_themen() -> pd.DataFrame:
         return pd.DataFrame()
 
 
+def leer(value) -> bool:
+    return value is None or (isinstance(value, float) and pd.isna(value)) or str(value).strip() == ""
+
+
 def esc(value) -> str:
-    if value is None or (isinstance(value, float) and pd.isna(value)):
-        return ""
-    return html.escape(str(value))
+    return "" if leer(value) else html.escape(str(value))
 
 
-def split_tags(value) -> list[str]:
-    if not value or (isinstance(value, float) and pd.isna(value)):
+def liste(value) -> list[str]:
+    if leer(value):
         return []
     return [t.strip() for t in str(value).replace(";", ",").split(",") if t.strip()]
+
+
+def optionen(serie: pd.Series) -> list[str]:
+    return sorted({x for v in serie for x in liste(v)})
+
+
+def enthaelt_eins(serie: pd.Series, auswahl: list[str]) -> pd.Series:
+    return serie.apply(lambda v: bool(set(liste(v)) & set(auswahl)))
+
+
+def datum_de(value) -> str:
+    if leer(value):
+        return ""
+    try:
+        return pd.to_datetime(value).strftime("%d.%m.%Y")
+    except Exception:
+        return str(value)
 
 
 st.markdown(
@@ -73,10 +93,11 @@ st.markdown(
       .hero p { color: #5f6b7a; font-size: 1.05rem; margin-top: 0; }
       .badge { display:inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem;
                font-weight: 600; margin: 0 6px 6px 0; background:#e8eef7; color:#1f3a5f; }
-      .badge.art { background:#e2001a1a; color:#a30013; }
+      .badge.fach { background:#e2001a1a; color:#a30013; }
       .tag { display:inline-block; padding: 1px 8px; border-radius: 6px; font-size: .75rem;
              margin: 0 4px 4px 0; border: 1px solid #d5dbe3; color:#44505f; }
-      .meta { color:#5f6b7a; font-size:.88rem; }
+      .meta { color:#5f6b7a; font-size:.88rem; margin-bottom:.35rem; }
+      .meta span { margin-right: 1rem; white-space: nowrap; }
       .thema-titel { font-size: 1.15rem; font-weight: 700; margin: .25rem 0 .4rem 0; line-height:1.3; }
     </style>
     """,
@@ -105,34 +126,29 @@ with st.sidebar:
     jahr = st.selectbox("Jahr", jahre, index=0)
     df_jahr = df[df["jahr"] == jahr]
 
-    studiengaenge = sorted(df_jahr["studiengang"].dropna().unique())
-    sel_sg = st.multiselect("Studiengang", studiengaenge, placeholder="Alle")
-
-    arten = sorted(df_jahr["art"].dropna().unique())
-    sel_art = st.multiselect("Art der Arbeit", arten, placeholder="Alle")
-
-    suche = st.text_input("Suche", placeholder="Titel, Beschreibung, Schlagwort …")
+    sel_fach = st.multiselect("Fachgebiet / Forschungsfeld", optionen(df_jahr["fachgebiet"]), placeholder="Alle")
+    sel_sg = st.multiselect("Studiengang", optionen(df_jahr["studiengaenge"]), placeholder="Alle")
+    sel_sp = st.multiselect("Schwerpunkt", optionen(df_jahr["schwerpunkte"]), placeholder="Alle")
+    sel_spr = st.multiselect("Sprachkenntnisse", optionen(df_jahr["sprachkenntnisse"]), placeholder="Alle")
+    suche = st.text_input("Suche", placeholder="Titel, Abstract, Stichwort …")
     st.divider()
     st.caption("Daten werden jede Minute aktualisiert.")
 
 gefiltert = df_jahr
-if sel_sg:
-    gefiltert = gefiltert[gefiltert["studiengang"].isin(sel_sg)]
-if sel_art:
-    gefiltert = gefiltert[gefiltert["art"].isin(sel_art)]
+for spalte, auswahl in [("fachgebiet", sel_fach), ("studiengaenge", sel_sg),
+                        ("schwerpunkte", sel_sp), ("sprachkenntnisse", sel_spr)]:
+    if auswahl:
+        gefiltert = gefiltert[enthaelt_eins(gefiltert[spalte], auswahl)]
 if suche:
     s = suche.lower()
-    haystack = (
-        gefiltert[["titel", "beschreibung", "schlagworte", "fachgebiet", "betreuer_name"]]
-        .fillna("").astype(str).agg(" ".join, axis=1).str.lower()
-    )
+    haystack = gefiltert.fillna("").astype(str).agg(" ".join, axis=1).str.lower()
     gefiltert = gefiltert[haystack.str.contains(s, regex=False)]
 
 # ---------- Kennzahlen ----------
 c1, c2, c3 = st.columns(3)
 c1.metric(f"Themen {jahr}", len(df_jahr))
-c2.metric("Studiengänge", df_jahr["studiengang"].nunique())
-c3.metric("Betreuende", df_jahr["betreuer_name"].nunique())
+c2.metric("Fachgebiete", len(optionen(df_jahr["fachgebiet"])))
+c3.metric("Studiengänge", len(optionen(df_jahr["studiengaenge"])))
 
 st.subheader(f"{len(gefiltert)} {'Thema' if len(gefiltert) == 1 else 'Themen'} gefunden")
 
@@ -141,40 +157,47 @@ spalten = st.columns(2, gap="medium")
 for i, (_, t) in enumerate(gefiltert.iterrows()):
     with spalten[i % 2]:
         with st.container(border=True):
-            badges = ""
-            if esc(t["art"]):
-                badges += f'<span class="badge art">{esc(t["art"])}</span>'
-            if esc(t["studiengang"]):
-                badges += f'<span class="badge">{esc(t["studiengang"])}</span>'
-            if esc(t["fachgebiet"]):
-                badges += f'<span class="badge">{esc(t["fachgebiet"])}</span>'
-            st.markdown(badges, unsafe_allow_html=True)
+            badges = "".join(f'<span class="badge fach">{esc(x)}</span>' for x in liste(t["fachgebiet"]))
+            badges += "".join(f'<span class="badge">{esc(x)}</span>' for x in liste(t["studiengaenge"]))
+            if badges:
+                st.markdown(badges, unsafe_allow_html=True)
             st.markdown(f'<div class="thema-titel">{esc(t["titel"])}</div>', unsafe_allow_html=True)
 
-            betreuer = esc(t["betreuer_name"])
-            mail = esc(t["betreuer_email"])
-            if betreuer or mail:
-                kontakt = f'<a href="mailto:{mail}">{betreuer or mail}</a>' if mail else betreuer
-                st.markdown(f'<div class="meta">👤 Betreuung: {kontakt}</div>', unsafe_allow_html=True)
+            meta = []
+            if not leer(t["projektende"]):
+                meta.append(f"📅 Projektende: {datum_de(t['projektende'])}")
+            if not leer(t["sprachkenntnisse"]):
+                meta.append(f"🗣️ {esc(t['sprachkenntnisse'])}")
+            if not leer(t["betreuer_name"]) or not leer(t["betreuer_email"]):
+                name = esc(t["betreuer_name"]) or esc(t["betreuer_email"])
+                mail = esc(t["betreuer_email"])
+                meta.append(f'👤 <a href="mailto:{mail}">{name}</a>' if mail else f"👤 {name}")
+            if meta:
+                st.markdown('<div class="meta">' + "".join(f"<span>{m}</span>" for m in meta) + "</div>",
+                            unsafe_allow_html=True)
 
-            tags = split_tags(t["schlagworte"])
+            tags = liste(t["schwerpunkte"])
             if tags:
                 st.markdown("".join(f'<span class="tag">#{esc(x)}</span>' for x in tags),
                             unsafe_allow_html=True)
 
-            if esc(t["beschreibung"]) or esc(t["voraussetzungen"]):
+            details = [
+                ("Kurzbeschreibung / Abstract", t["beschreibung"]),
+                ("Erforderliche Anwesenheit", t["anwesenheit"]),
+                ("Einbindung des Dualen Partners", t["dualer_partner"]),
+                ("Weitere Rahmenbedingungen", t["rahmenbedingungen"]),
+            ]
+            details = [(k, v) for k, v in details if not leer(v)]
+            if details:
                 with st.expander("Details anzeigen"):
-                    if esc(t["beschreibung"]):
-                        st.markdown("**Beschreibung**")
-                        st.write(t["beschreibung"])
-                    if esc(t["voraussetzungen"]):
-                        st.markdown("**Voraussetzungen**")
-                        st.write(t["voraussetzungen"])
+                    for kopf, inhalt in details:
+                        st.markdown(f"**{kopf}**")
+                        st.markdown(esc(inhalt).replace("\n", "  \n"))
 
 if not gefiltert.empty:
     st.download_button(
         "Themenliste als CSV herunterladen",
-        gefiltert.drop(columns=["freigegeben_am"]).to_csv(index=False).encode("utf-8-sig"),
+        gefiltert.to_csv(index=False, sep=";").encode("utf-8-sig"),
         file_name=f"themen_{jahr}.csv",
         mime="text/csv",
     )

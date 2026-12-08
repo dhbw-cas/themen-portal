@@ -15,14 +15,14 @@ from __future__ import annotations
 
 import os
 import secrets
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import (
-    JSON, Column, DateTime, Integer, MetaData, String, Table, Text,
-    create_engine, delete, insert, select, update,
+    JSON, Column, Date, DateTime, Integer, MetaData, String, Table, Text,
+    create_engine, delete, inspect, insert, select, text, update,
 )
 
 
@@ -41,40 +41,59 @@ API_KEY = os.environ.get("API_KEY", "")
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 metadata = MetaData()
 
+# Spalten entsprechen den Feldern der Signavio-Maske
 themen = Table(
     "themen",
     metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("signavio_case_id", String(64), unique=True, nullable=False),
     Column("jahr", Integer, nullable=False, index=True),
-    Column("titel", String(500), nullable=False),
-    Column("beschreibung", Text),
-    Column("art", String(100)),            # z. B. Bachelorarbeit, Masterarbeit, Projektarbeit
-    Column("studiengang", String(200)),
-    Column("fachgebiet", String(200)),
-    Column("schlagworte", Text),           # kommagetrennt
-    Column("voraussetzungen", Text),
-    Column("betreuer_name", String(200)),
-    Column("betreuer_email", String(200)),
-    Column("weitere_felder", JSON),        # alles, was zusätzlich aus Signavio kommt
+    Column("titel", Text, nullable=False),              # Titel des Projektes
+    Column("beschreibung", Text),                       # Kurzbeschreibung / Abstract inkl. Zielsetzung
+    Column("fachgebiet", String(300)),                  # Fachgebiet / Forschungsfeld (+ Freitext)
+    Column("studiengaenge", Text),                      # Geeignet für Studiengänge (kommagetrennt)
+    Column("schwerpunkte", Text),                       # Passende Schwerpunkte (kommagetrennt)
+    Column("projektende", Date),                        # Wann endet das Projekt voraussichtlich?
+    Column("anwesenheit", Text),                        # Welche Anwesenheit ist erforderlich?
+    Column("dualer_partner", Text),                     # Wie ist der Duale Partner eingebunden?
+    Column("rahmenbedingungen", Text),                  # Weitere Rahmenbedingungen / Informationen
+    Column("sprachkenntnisse", String(300)),            # Erforderliche (+ sonstige) Sprachkenntnisse
+    Column("betreuer_name", String(200)),               # optional
+    Column("betreuer_email", String(200)),              # optional
+    Column("weitere_felder", JSON),                     # alles Zusätzliche aus Signavio
     Column("eingereicht_am", DateTime(timezone=True)),
     Column("freigegeben_am", DateTime(timezone=True)),
     Column("aktualisiert_am", DateTime(timezone=True)),
 )
 
-metadata.create_all(engine)
+
+def init_db() -> None:
+    """Tabelle anlegen und fehlende Spalten ergänzen (einfache Auto-Migration)."""
+    metadata.create_all(engine)
+    vorhanden = {c["name"] for c in inspect(engine).get_columns("themen")}
+    with engine.begin() as conn:
+        for col in themen.columns:
+            if col.name not in vorhanden:
+                typ = col.type.compile(dialect=engine.dialect)
+                conn.execute(text(f'ALTER TABLE themen ADD COLUMN "{col.name}" {typ}'))
+
+
+init_db()
 
 
 class ThemaIn(BaseModel):
     signavio_case_id: str = Field(..., min_length=1, max_length=64)
     jahr: Optional[int] = None
-    titel: str = Field(..., min_length=1, max_length=500)
+    titel: str = Field(..., min_length=1)
     beschreibung: Optional[str] = None
-    art: Optional[str] = None
-    studiengang: Optional[str] = None
     fachgebiet: Optional[str] = None
-    schlagworte: Optional[str] = None
-    voraussetzungen: Optional[str] = None
+    studiengaenge: Optional[str] = None
+    schwerpunkte: Optional[str] = None
+    projektende: Optional[date] = None
+    anwesenheit: Optional[str] = None
+    dualer_partner: Optional[str] = None
+    rahmenbedingungen: Optional[str] = None
+    sprachkenntnisse: Optional[str] = None
     betreuer_name: Optional[str] = None
     betreuer_email: Optional[str] = None
     weitere_felder: Optional[dict[str, Any]] = None
@@ -87,6 +106,16 @@ class ThemaIn(BaseModel):
             raise ValueError("jahr muss zwischen 2000 und 2100 liegen")
         return v
 
+    @field_validator("projektende", mode="before")
+    @classmethod
+    def parse_projektende(cls, v: Any) -> Any:
+        # akzeptiert auch "TT.MM.JJJJ" und ISO-Zeitstempel
+        if isinstance(v, str) and v:
+            if "." in v[:6]:
+                return datetime.strptime(v[:10], "%d.%m.%Y").date()
+            return v[:10]
+        return v or None
+
 
 def require_api_key(x_api_key: str = Header(default="")) -> None:
     if not API_KEY:
@@ -95,7 +124,7 @@ def require_api_key(x_api_key: str = Header(default="")) -> None:
         raise HTTPException(401, "Ungültiger API-Key")
 
 
-app = FastAPI(title="Themen-API", version="1.0")
+app = FastAPI(title="Themen-API", version="1.1")
 
 
 @app.get("/health")
