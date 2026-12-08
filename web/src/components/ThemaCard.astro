@@ -10,7 +10,7 @@ const kurz = abstract.length > 220 ? abstract.slice(0, 217).replace(/\s+\S*$/, '
 ---
 
 <article class="karte" style={`--akzent:${kartenFarbe(t)}`}>
-  {t.fachgebiet && <p class="karte-fach">{t.fachgebiet}</p>}
+  {t.fachgebiet && <p class="karte-fach">{liste(t.fachgebiet).join(' · ')}</p>}
   <h3 class="karte-titel"><a href={themaUrl(t)}>{t.titel}</a></h3>
   {kurz && <p class="karte-text">{kurz}</p>}
 

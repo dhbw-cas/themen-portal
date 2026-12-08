@@ -42,7 +42,7 @@ const mailBetreff = encodeURIComponent(`Interesse am Thema: ${t.titel}`);
 
     <div class="aufbau">
       <article>
-        {t.fachgebiet && <p class="fach" style={`color:${kartenFarbe(t)}`}>{t.fachgebiet}</p>}
+        {t.fachgebiet && <p class="fach" style={`color:${kartenFarbe(t)}`}>{liste(t.fachgebiet).join(' · ')}</p>}
         <h1 class="titel-serif">{t.titel}</h1>
 
         {abschnitte.map((a) => (

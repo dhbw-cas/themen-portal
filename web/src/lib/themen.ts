@@ -43,12 +43,26 @@ export async function ladeThema(id: number): Promise<Thema | undefined> {
 }
 
 /**
- * Listenfelder (Studiengänge, Schwerpunkte, Sprachen) werden aus Signavio mit "; " getrennt geliefert,
- * weil Studiengangsnamen selbst Kommas enthalten können (z. B. "Accounting, Controlling, Taxation").
+ * Listenfelder (Fachgebiete, Studiengänge, Schwerpunkte, Sprachen) liefert das Signavio-Skript mit "; " getrennt,
+ * weil Studiengangsnamen selbst Kommas enthalten (z. B. "Accounting, Controlling, Taxation").
+ * Ältere Einträge sind mit Komma getrennt: dann werden bekannte Namen mit Komma wieder zusammengesetzt.
  */
 export function liste(wert: string | null | undefined): string[] {
   if (!wert) return [];
-  return wert.split(/\s*[;|\n]\s*/).map((s) => s.trim()).filter(Boolean);
+  const sauber = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean);
+  if (/[;|\n]/.test(wert)) return sauber(wert.split(/[;|\n]/));
+
+  const teile = sauber(wert.split(','));
+  const ergebnis: string[] = [];
+  for (let i = 0; i < teile.length; i++) {
+    let laengster = 1;
+    for (let n = 2; i + n <= teile.length; n++) {
+      if (NAMEN_MIT_KOMMA.has(teile.slice(i, i + n).join(', ').toLowerCase())) laengster = n;
+    }
+    ergebnis.push(teile.slice(i, i + laengster).join(', '));
+    i += laengster - 1;
+  }
+  return ergebnis;
 }
 
 export function eindeutig(werte: string[]): string[] {
@@ -104,6 +118,7 @@ const STUDIENGANG_BEREICH: Record<string, Bereich> = {
   'bauingenieurwesen': 'technik',
   'elektrotechnik und informationstechnik': 'technik',
   'executive engineering': 'technik',
+  'exekutive engineering': 'technik',
   'informatik': 'technik',
   'integrated engineering': 'technik',
   'maschinenbau': 'technik',
@@ -116,6 +131,8 @@ const STUDIENGANG_BEREICH: Record<string, Bereich> = {
   'advanced practice in healthcare': 'gesundheit',
   'intensive care': 'gesundheit',
 };
+
+const NAMEN_MIT_KOMMA = new Set(Object.keys(STUDIENGANG_BEREICH).filter((k) => k.includes(',')));
 
 export function bereichVon(studiengang: string): Bereich | undefined {
   const s = studiengang.toLowerCase().trim();

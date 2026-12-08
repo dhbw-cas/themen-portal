@@ -26,7 +26,7 @@ const q = (p.get('q') ?? '').trim();
 const imJahr = alle.filter((t) => t.jahr === jahr);
 const optionen = {
   studiengang: eindeutig(imJahr.flatMap((t) => liste(t.studiengaenge))),
-  fachgebiet: eindeutig(imJahr.flatMap((t) => (t.fachgebiet ? [t.fachgebiet] : []))),
+  fachgebiet: eindeutig(imJahr.flatMap((t) => liste(t.fachgebiet))),
   schwerpunkt: eindeutig(imJahr.flatMap((t) => liste(t.schwerpunkte))),
   sprache: eindeutig(imJahr.flatMap((t) => liste(t.sprachkenntnisse))),
 };
@@ -40,7 +40,7 @@ const treffer = imJahr.filter(
   (t) =>
     (!bereich || bereicheVon(t).includes(bereich)) &&
     (!studiengang || liste(t.studiengaenge).includes(studiengang)) &&
-    (!fachgebiet || t.fachgebiet === fachgebiet) &&
+    (!fachgebiet || liste(t.fachgebiet).includes(fachgebiet)) &&
     (!schwerpunkt || liste(t.schwerpunkte).includes(schwerpunkt)) &&
     (!sprache || liste(t.sprachkenntnisse).includes(sprache)) &&
     (!q || q.toLowerCase().split(/\s+/).every((w) => suchtext(t).includes(w))),
