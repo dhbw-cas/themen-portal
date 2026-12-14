@@ -1,12 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ThemaCard from '../components/ThemaCard.astro';
-import { BEREICHE, bereicheVon, eindeutig, ladeThemen, liste, type Bereich, type Thema } from '../lib/themen';
+import { BEREICHE, bereicheVon, eindeutig, ladeThemen, liste, wirdAngeboten, type Bereich, type Thema } from '../lib/themen';
 
 let alle: Thema[] = [];
 let fehler = false;
 try {
-  alle = await ladeThemen();
+  // Themen, deren Angebotszeitraum abgelaufen ist, werden nicht mehr angezeigt
+  alle = (await ladeThemen()).filter((t) => wirdAngeboten(t));
 } catch {
   fehler = true;
 }
@@ -21,6 +22,7 @@ const studiengang = p.get('studiengang') ?? '';
 const fachgebiet = p.get('fachgebiet') ?? '';
 const schwerpunkt = p.get('schwerpunkt') ?? '';
 const sprache = p.get('sprache') ?? '';
+const standort = p.get('standort') ?? '';
 const q = (p.get('q') ?? '').trim();
 
 const imJahr = alle.filter((t) => t.jahr === jahr);
@@ -28,11 +30,13 @@ const optionen = {
   studiengang: eindeutig(imJahr.flatMap((t) => liste(t.studiengaenge))),
   fachgebiet: eindeutig(imJahr.flatMap((t) => liste(t.fachgebiet))),
   schwerpunkt: eindeutig(imJahr.flatMap((t) => liste(t.schwerpunkte))),
-  sprache: eindeutig(imJahr.flatMap((t) => liste(t.sprachkenntnisse))),
+  sprache: eindeutig(imJahr.flatMap((t) => liste(t.sprache))),
+  standort: eindeutig(imJahr.flatMap((t) => (t.betreuer_standort ? [t.betreuer_standort] : []))),
 };
 
 const suchtext = (t: Thema) =>
-  [t.titel, t.beschreibung, t.fachgebiet, t.studiengaenge, t.schwerpunkte, t.anwesenheit, t.dualer_partner, t.rahmenbedingungen]
+  [t.titel, t.problemstellung, t.zielsetzung, t.literaturhinweise, t.weitere_informationen, t.fachgebiet, t.studiengaenge,
+   t.schwerpunkte, t.anwesenheit_standort, t.dualer_partner, t.betreuer_name, t.betreuer_standort]
     .join(' ')
     .toLowerCase();
 
@@ -42,11 +46,12 @@ const treffer = imJahr.filter(
     (!studiengang || liste(t.studiengaenge).includes(studiengang)) &&
     (!fachgebiet || liste(t.fachgebiet).includes(fachgebiet)) &&
     (!schwerpunkt || liste(t.schwerpunkte).includes(schwerpunkt)) &&
-    (!sprache || liste(t.sprachkenntnisse).includes(sprache)) &&
+    (!sprache || liste(t.sprache).includes(sprache)) &&
+    (!standort || t.betreuer_standort === standort) &&
     (!q || q.toLowerCase().split(/\s+/).every((w) => suchtext(t).includes(w))),
 );
 
-const filterAktiv = !!(bereich || studiengang || fachgebiet || schwerpunkt || sprache || q);
+const filterAktiv = !!(bereich || studiengang || fachgebiet || schwerpunkt || sprache || standort || q);
 
 /** Link mit geänderten Filtern (für Bereichs-Buttons) */
 function link(aenderung: Record<string, string>) {
@@ -135,10 +140,17 @@ const bereichAnzahl = (b: Bereich) => imJahr.filter((t) => bereicheVon(t).includ
             </select>
           </label>
           <label class="feld">
-            <span>Sprache</span>
+            <span>Sprache der Arbeit</span>
             <select name="sprache" data-auto>
               <option value="">Alle</option>
               {optionen.sprache.map((o) => <option selected={o === sprache}>{o}</option>)}
+            </select>
+          </label>
+          <label class="feld">
+            <span>DHBW-Standort</span>
+            <select name="standort" data-auto>
+              <option value="">Alle</option>
+              {optionen.standort.map((o) => <option selected={o === standort}>{o}</option>)}
             </select>
           </label>
           <div class="filter-aktionen">
@@ -227,9 +239,10 @@ const bereichAnzahl = (b: Bereich) => imJahr.filter((t) => bereicheVon(t).includ
   .bereich.alle .anzahl { display: none; }
 
   .filter {
-    display: grid; gap: 1rem; grid-template-columns: 2fr repeat(4, 1fr) auto; align-items: end;
+    display: grid; gap: 1rem; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; align-items: end;
     background: var(--flaeche); padding: 1.2rem; margin-bottom: 1.4rem;
   }
+  .feld-suche { grid-column: 1 / -1; }
   .feld { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--grau); min-width: 0; }
   .feld input, .feld select {
     font: inherit; font-size: 1rem; color: var(--text); padding: 0.6rem 0.7rem;

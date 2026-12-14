@@ -5,7 +5,7 @@ interface Props { thema: Thema }
 const { thema: t } = Astro.props;
 const studiengaenge = liste(t.studiengaenge);
 const schwerpunkte = liste(t.schwerpunkte);
-const abstract = (t.beschreibung ?? '').replace(/\s+/g, ' ').trim();
+const abstract = (t.problemstellung ?? t.zielsetzung ?? '').replace(/\s+/g, ' ').trim();
 const kurz = abstract.length > 220 ? abstract.slice(0, 217).replace(/\s+\S*$/, '') + ' …' : abstract;
 ---
 
@@ -26,8 +26,9 @@ const kurz = abstract.length > 220 ? abstract.slice(0, 217).replace(/\s+\S*$/, '
 
   <div class="karte-fuss">
     <span class="karte-meta">
-      {t.projektende && <span>Projektende {datumDE(t.projektende)}</span>}
-      {t.sprachkenntnisse && <span>{liste(t.sprachkenntnisse).join(', ')}</span>}
+      {t.angebot_bis && <span>Angeboten bis {datumDE(t.angebot_bis)}</span>}
+      {t.sprache && <span>{liste(t.sprache).join(', ')}</span>}
+      {t.betreuer_standort && <span>{t.betreuer_standort}</span>}
     </span>
     <a class="karte-mehr" href={themaUrl(t)} aria-hidden="true" tabindex="-1">Details ›</a>
   </div>

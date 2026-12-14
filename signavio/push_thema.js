@@ -1,133 +1,140 @@
 /*
- * Signavio Workflow – JavaScript-Aktion "Thema in Datenbank übertragen"
+ * Signavio Workflow – JavaScript-Aktion "Thema in Datenbank übertragen"   (Startformular v2)
  *
  * Platzierung im Prozess: direkt NACH der Freigabe durch das Studiengangsmanagement
  * (im Ja-Zweig des Gateways "Thema freigegeben?").
  *
  * Einrichtung:
- *  1. Im Workflow eine Aktion vom Typ "JavaScript" anlegen und diesen Code einfügen.
- *  2. Im Skript-Editor rechts unter "Variablen" stehen die Schlüssel der Formularfelder.
- *     Im Block FELDZUORDNUNG unten die Namen innerhalb von  function () { return ...; }
- *     mit genau diesen Schlüsseln vergleichen und ggf. ersetzen.
- *     Ein falscher Name bricht das Skript NICHT ab, sondern erzeugt im Test-Log die Warnung
- *     "Variable für '…' nicht gefunden" – so sieht man sofort, was noch angepasst werden muss.
- *  3. API_URL und API_KEY eintragen (API_KEY = derselbe Wert wie die Umgebungsvariable
- *     API_KEY des Sliplane-Dienstes "themen-api").
- *  4. Mit "Test" ausprobieren – die Ausgabe von console.log erscheint unten im Editor.
+ *  1. Diesen Code in die JavaScript-Aktion einfügen.
+ *  2. API_KEY eintragen (= Umgebungsvariable API_KEY des Sliplane-Dienstes "themen-api").
+ *  3. Mit "Test" ausprobieren. Ein falscher Variablenname bricht das Skript NICHT ab, sondern
+ *     erzeugt im Log die Warnung "Variable für '…' nicht gefunden". Dann den Namen in der
+ *     FELDZUORDNUNG durch den Schlüssel aus der Variablenliste rechts ersetzen.
+ *     Mit (?) markierte Namen sind aus der Feldbeschriftung abgeleitet und noch nicht bestätigt.
  */
 
-var API_URL = 'https://themen-api.sliplane.app/themen'; // <- Domain des Sliplane-Dienstes
-var API_KEY = 'HIER-DEN-API-KEY-EINTRAGEN';
+const API_URL = 'https://themen-api.sliplane.app/themen'
+const API_KEY = 'HIER-DEN-API-KEY-EINTRAGEN'
 
 // Liest eine Signavio-Variable; fehlt sie, gibt es eine Warnung statt eines Abbruchs.
-function feld(label, getter) {
+function feld (label, getter) {
   try {
-    return getter();
+    return getter()
   } catch (e) {
-    console.warn("Variable für '" + label + "' nicht gefunden – Feldzuordnung prüfen.");
-    return null;
+    console.warn("Variable für '" + label + "' nicht gefunden – Feldzuordnung prüfen.")
+    return null
   }
 }
 
 // ---------- FELDZUORDNUNG (Formularfeld -> Signavio-Variable) ----------
-var f = {
-  fachgebietAuswahl:     feld('Fachgebiet / Forschungsfeld',                  function () { return fachgebietForschungsfeld; }),
-  fachgebietFreitext:    feld('Welches Fachgebiet / Forschungsfeld?',         function () { return welchesFachgebietForschungsfeld; }),
-  studiengaenge:         feld('Geeignet für Studiengänge',                    function () { return geeignetFurStudiengange; }),
-  schwerpunkte:          feld('Passende Schwerpunkte',                        function () { return passendeSchwerpunkte; }),
-  titel:                 feld('Titel des Projektes',                          function () { return titelDesProjektes; }),
-  beschreibung:          feld('Kurzbeschreibung / Abstract inkl. Zielsetzung',function () { return kurzbeschreibungAbstractInklZielsetzung; }),
-  projektende:           feld('Wann endet das Projekt voraussichtlich?',      function () { return wannEndetDasProjektVoraussichtlich; }),
-  anwesenheit:           feld('Welche Anwesenheit ist erforderlich?',         function () { return welcheAnwesenheitIstErforderlichVorOrtTermineUA; }),
-  dualerPartner:         feld('Wie ist der Duale Partner eingebunden?',       function () { return wieIstDerDualePartnerEingebunden; }),
-  rahmenbedingungen:     feld('Welche weiteren Rahmenbedingungen …?',         function () { return welcheWeiterenRahmenbedinungenOderInformationenSindWichtig; }),
-  sprachenAuswahl:       feld('Erforderliche Sprachkenntnisse',               function () { return erforderlicheSprachkenntnisse; }),
-  sprachenFreitext:      feld('sonstige erforderliche Sprachkenntnisse',      function () { return sonstigeErforderlicheSprachkenntnisse; }),
-  // Optional – nur falls es im Workflow ein Feld für die einreichende Person gibt (Benutzer- oder Textfeld):
-  betreuer:              null
-};
+const f = {
+  // Informationen zu Ihrem Projekt
+  fachgebietAuswahl: feld('Ihr Fachgebiet / Forschungsfeld', function () { return fachgebietForschungsfeld }),
+  fachgebietFreitext: feld('Welches Fachgebiet / Forschungsfeld / Projekt …?', function () { return welchesFachgebietForschungsfeld }),
+  studiengaenge: feld('Geeignet für Studierende aus folgenden Masterstudiengänge', function () { return geeignetFRStudiengNge }),
+  schwerpunkte: feld('Thematisch passende Schwerpunkte', function () { return passendeSchwerpunkte }),
+  titel: feld('(Möglicher) Titel der Studienarbeit', function () { return titelDesProjektes }),
+  problemstellung: feld('Problemstellung', function () { return kurzbeschreibungAbstractInklZielsetzung }),
+  zielsetzung: feld('Zielsetzung', function () { return zielsetzung }), // (?)
+  literaturhinweise: feld('Literaturhinweise', function () { return literaturhinweise }), // (?)
+  weitereInformationen: feld('Weitere Informationen zum Projekt', function () { return welcheWeiterenRahmenbedinungenOderInformationenSindWichtig }),
+  angebotBis: feld('Wann endet das Projekt bzw. wie lange angeboten?', function () { return wannEndetDasProjektVoraussichtlich }),
+  anwesenheit: feld('Anwesenheit am DHBW-Standort erforderlich?', function () { return welcheAnwesenheitIstErforderlichVorOrtTermineUA }),
+  dualerPartner: feld('Wie ist der Duale Partner eingebunden?', function () { return wieIstDerDualePartnerEingebunden }),
+  spracheAuswahl: feld('In welcher Sprache soll/kann die Arbeit verfasst werden?', function () { return erforderlicheSprachkenntnisse }),
+  spracheFreitext: feld('sonstige erforderliche Sprachkenntnisse', function () { return sonstigeErforderlicheSprachkenntnisse }),
+  // Informationen zu Ihnen
+  name: feld('Ihr Name (gerne mit Titel)', function () { return ihrNameGerneMitTitel }),
+  email: feld('Ihre Kontaktadresse', function () { return ihreKontaktadresse }),
+  telefon: feld('Ihre Telefonnummer (wird veröffentlicht)', function () { return ihreTelefonnummerWirdVerFfentlicht }), // (?)
+  standort: feld('Ihr DHBW-Standort', function () { return ihrDhbwStandort }),
+  // Fall (für eine stabile ID)
+  fall: feld('Fall', function () { return fall })
+}
 // Jahr, unter dem das Thema veröffentlicht wird: Jahr der Freigabe (= jetzt).
-// Alternative: Jahr des Projektendes ->  var JAHR = jahrAus(f.projektende);
 // -----------------------------------------------------------------------
 
+pushOk = false
+
 // Signavio-Werte in Text umwandeln (Auswahl-, Mehrfachauswahl-, Benutzer- und Datumsfelder)
-function text(v) {
-  if (v === null || v === undefined || v === '') return null;
+function text (v) {
+  if (v === null || v === undefined || v === '') return null
   if (Array.isArray(v)) {
     // Trennzeichen "; ", weil Studiengangsnamen selbst Kommas enthalten (z. B. "Accounting, Controlling, Taxation")
-    var teile = v.map(text).filter(function (x) { return x; });
-    return teile.length ? teile.join('; ') : null;
+    const teile = v.map(text).filter(function (x) { return x })
+    return teile.length ? teile.join('; ') : null
   }
-  if (v instanceof Date) return v.toISOString();
+  if (v instanceof Date) return v.toISOString()
   if (typeof v === 'object') {
-    return text(v.name || v.displayName || v.title || v.value || v.emailAddress || v.email || null);
+    return text(v.name || v.displayName || v.title || v.value || v.emailAddress || v.email || null)
   }
-  var s = String(v).trim();
-  return s === '' ? null : s;
+  const s = String(v).trim()
+  return s === '' ? null : s
 }
 
-function email(v) {
-  if (v && typeof v === 'object' && !Array.isArray(v)) return v.emailAddress || v.email || null;
-  return null;
-}
-
-function datum(v) {                           // -> "JJJJ-MM-TT"
-  if (!v) return null;
-  var d = v instanceof Date ? v : new Date(text(v));
+function datum (v) { // -> "JJJJ-MM-TT"
+  if (!v) return null
+  const d = v instanceof Date ? v : new Date(text(v))
   if (isNaN(d.getTime())) {
-    var m = String(text(v)).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-    return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : null;
+    const m = String(text(v)).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/)
+    return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : null
   }
-  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-}
-
-function jahrAus(v) {
-  var d = datum(v);
-  return d ? parseInt(d.slice(0, 4), 10) : new Date().getFullYear();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)
 }
 
 // Auswahl + Freitext zusammenführen; Einträge wie "Sonstige"/"Andere" werden durch den Freitext ersetzt
-function mitFreitext(auswahl, freitext) {
-  var liste = (text(auswahl) || '').split(';').map(function (s) { return s.trim(); })
-    .filter(function (s) { return s && !/^(sonstig|andere|weitere)/i.test(s); });
-  var frei = text(freitext);
-  if (frei) liste.push(frei);
-  return liste.length ? liste.join('; ') : null;
+function mitFreitext (auswahl, freitext) {
+  const liste = (text(auswahl) || '').split(';').map(function (s) { return s.trim() })
+    .filter(function (s) { return s && !/^(sonstig|andere|weitere)/i.test(s) })
+  const frei = text(freitext)
+  if (frei) liste.push(frei)
+  return liste.length ? liste.join('; ') : null
 }
 
-function slug(s) {
+function slug (s) {
   return String(s || '').toLowerCase()
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50)
 }
 
-var JAHR = new Date().getFullYear();
+// Fall-ID von Signavio: bleibt gleich, auch wenn der Titel später geändert wird
+function fallId (c) {
+  if (!c || typeof c !== 'object') return null
+  const id = c.id || c.caseId || c.caseNumber || c.number || null
+  return id ? 'fall-' + String(id).slice(0, 59) : null
+}
 
-var payload = {
-  jahr:              JAHR,
-  titel:             text(f.titel),
-  beschreibung:      text(f.beschreibung),
-  fachgebiet:        mitFreitext(f.fachgebietAuswahl, f.fachgebietFreitext),
-  studiengaenge:     text(f.studiengaenge),
-  schwerpunkte:      text(f.schwerpunkte),
-  projektende:       datum(f.projektende),
-  anwesenheit:       text(f.anwesenheit),
-  dualer_partner:    text(f.dualerPartner),
-  rahmenbedingungen: text(f.rahmenbedingungen),
-  sprachkenntnisse:  mitFreitext(f.sprachenAuswahl, f.sprachenFreitext),
-  betreuer_name:     text(f.betreuer),
-  betreuer_email:    email(f.betreuer),
-  eingereicht_am:    new Date().toISOString()
-};
+const JAHR = new Date().getFullYear()
+
+const payload = {
+  jahr: JAHR,
+  fachgebiet: mitFreitext(f.fachgebietAuswahl, f.fachgebietFreitext),
+  studiengaenge: text(f.studiengaenge),
+  schwerpunkte: text(f.schwerpunkte),
+  titel: text(f.titel),
+  problemstellung: text(f.problemstellung),
+  zielsetzung: text(f.zielsetzung),
+  literaturhinweise: text(f.literaturhinweise),
+  weitere_informationen: text(f.weitereInformationen),
+  angebot_bis: datum(f.angebotBis),
+  anwesenheit_standort: text(f.anwesenheit),
+  dualer_partner: text(f.dualerPartner),
+  sprache: mitFreitext(f.spracheAuswahl, f.spracheFreitext),
+  betreuer_name: text(f.name),
+  betreuer_email: text(f.email),
+  betreuer_telefon: text(f.telefon),
+  betreuer_standort: text(f.standort),
+  eingereicht_am: new Date().toISOString()
+}
 
 if (!payload.titel) {
-  throw new Error("Titel fehlt – Feldzuordnung für 'Titel des Projektes' prüfen.");
+  throw new Error("Titel fehlt – Feldzuordnung für '(Möglicher) Titel der Studienarbeit' prüfen.")
 }
 
-// Eindeutige ID: dasselbe Thema erneut gesendet = Aktualisierung statt Dublette
-payload.signavio_case_id = (JAHR + '-' + slug(payload.titel)).slice(0, 64);
+// Eindeutige ID: bevorzugt die Signavio-Fall-ID, sonst Jahr + Titel
+payload.signavio_case_id = fallId(f.fall) || (JAHR + '-' + slug(payload.titel)).slice(0, 64)
 
-console.log('Sende Thema:', JSON.stringify(payload));
+console.log('Sende Thema:', JSON.stringify(payload))
 
 request.post({
   url: API_URL,
@@ -136,12 +143,13 @@ request.post({
   timeout: 20000
 }, function (error, response, body) {
   if (error) {
-    console.error('Verbindungsfehler:', error);
-    throw new Error('Themen-API nicht erreichbar: ' + error);
+    console.error('Verbindungsfehler:', error)
+    throw new Error('Themen-API nicht erreichbar: ' + error)
   }
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    console.error('Fehler', response.statusCode, JSON.stringify(body));
-    throw new Error('Themen-API antwortet mit Status ' + response.statusCode);
+    console.error('Fehler', response.statusCode, JSON.stringify(body))
+    throw new Error('Themen-API antwortet mit Status ' + response.statusCode)
   }
-  console.log('Erfolg:', JSON.stringify(body)); // {"status":"angelegt","id":..,"jahr":..}
-});
+  console.log('Erfolg:', JSON.stringify(body)) // {"status":"angelegt","id":..,"jahr":..}
+  pushOk = true
+})

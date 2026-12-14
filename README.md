@@ -71,20 +71,31 @@ Mit Auto-Deploy baut Sliplane jeden Push auf `main` neu.
    nicht ab. Er erzeugt im Test-Log die Warnung `Variable für '…' nicht gefunden`.
 5. Mit **Test** im Editor prüfen. Bei Erfolg erscheint `Erfolg: {"status":"angelegt",…}`.
 
-| Formularfeld | Variable im Skript (bitte prüfen) | Spalte in der DB |
+| Formularfeld (Startformular v2) | Signavio-Variable | Spalte in der DB |
 |---|---|---|
-| Fachgebiet / Forschungsfeld | `fachgebietForschungsfeld` | `fachgebiet` |
-| Welches Fachgebiet / Forschungsfeld? | `welchesFachgebietForschungsfeld` | ersetzt „Sonstiges“ in `fachgebiet` |
-| Geeignet für Studiengänge | `geeignetFurStudiengange` | `studiengaenge` |
-| Passende Schwerpunkte | `passendeSchwerpunkte` | `schwerpunkte` |
-| Titel des Projektes | `titelDesProjektes` | `titel` |
-| Kurzbeschreibung / Abstract inkl. Zielsetzung | `kurzbeschreibungAbstractInklZielsetzung` | `beschreibung` |
-| Wann endet das Projekt voraussichtlich? | `wannEndetDasProjektVoraussichtlich` | `projektende` |
-| Welche Anwesenheit ist erforderlich (Vor-Ort-Termine u.a.)? | `welcheAnwesenheitIstErforderlichVorOrtTermineUA` | `anwesenheit` |
+| Ihr Fachgebiet / Forschungsfeld | `fachgebietForschungsfeld` | `fachgebiet` |
+| Welches Fachgebiet / Forschungsfeld / Projekt umfasst das Thema? | `welchesFachgebietForschungsfeld` | ersetzt „Sonstiges“ in `fachgebiet` |
+| Geeignet für Studierende aus folgenden Masterstudiengänge | `geeignetFRStudiengNge` | `studiengaenge` |
+| Thematisch passende Schwerpunkte aus den Masterstudiengängen | `passendeSchwerpunkte` | `schwerpunkte` |
+| (Möglicher) Titel der Studienarbeit | `titelDesProjektes` | `titel` |
+| Problemstellung | `kurzbeschreibungAbstractInklZielsetzung` | `problemstellung` |
+| Zielsetzung | `zielsetzung` (abgeleitet, prüfen) | `zielsetzung` |
+| Literaturhinweise | `literaturhinweise` (abgeleitet, prüfen) | `literaturhinweise` |
+| Weitere Informationen zum Projekt | `welcheWeiterenRahmenbedinungenOderInformationenSindWichtig` | `weitere_informationen` |
+| Wann endet das Projekt voraussichtlich bzw. wie lange soll das Thema angeboten werden? | `wannEndetDasProjektVoraussichtlich` | `angebot_bis` |
+| Ist eine Anwesenheit am DHBW-Standort … erforderlich? | `welcheAnwesenheitIstErforderlichVorOrtTermineUA` | `anwesenheit_standort` |
 | Wie ist der Duale Partner eingebunden? | `wieIstDerDualePartnerEingebunden` | `dualer_partner` |
-| Welche weiteren Rahmenbedinungen oder Informationen sind wichtig? | `welcheWeiterenRahmenbedinungenOderInformationenSindWichtig` | `rahmenbedingungen` |
-| Erforderliche Sprachkenntnisse | `erforderlicheSprachkenntnisse` | `sprachkenntnisse` |
-| sonstige erforderliche Sprachkenntnisse | `sonstigeErforderlicheSprachkenntnisse` | ergänzt `sprachkenntnisse` |
+| In welcher Sprache soll/kann die Arbeit verfasst werden? | `erforderlicheSprachkenntnisse` (+ `sonstigeErforderlicheSprachkenntnisse`) | `sprache` |
+| Ihr Name (gerne mit Titel) | `ihrNameGerneMitTitel` | `betreuer_name` |
+| Ihre Kontaktadresse | `ihreKontaktadresse` | `betreuer_email` |
+| Ihre Telefonnummer (wird veröffentlicht) | `ihreTelefonnummerWirdVerFfentlicht` (abgeleitet, prüfen) | `betreuer_telefon` |
+| Ihr DHBW-Standort | `ihrDhbwStandort` | `betreuer_standort` |
+| Fall | `fall` | `signavio_case_id` (`fall-<id>`) |
+
+Signavio behält den Variablennamen, wenn eine Feldbeschriftung später geändert wird (z. B. „Problemstellung“ →
+`kurzbeschreibungAbstractInklZielsetzung`). Umlaute werden im Namen zur Wortgrenze („für“ → `fR`).
+Die API benennt alte Spalten beim Start automatisch um und nimmt auch die alten Feldnamen des Skripts v1 noch an.
+Themen werden auf der Webseite nur bis einschließlich `angebot_bis` angezeigt.
 
 Das Skript wandelt Auswahl-, Mehrfachauswahl- und Datumsfelder selbst in Text um. Mehrfachauswahlen
 werden mit `; ` getrennt, weil Studiengangsnamen selbst Kommas enthalten (z. B. „Accounting, Controlling, Taxation“). Bei

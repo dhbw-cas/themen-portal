@@ -4,17 +4,21 @@ export interface Thema {
   id: number;
   jahr: number;
   titel: string;
-  beschreibung: string | null;
   fachgebiet: string | null;
   studiengaenge: string | null;
   schwerpunkte: string | null;
-  projektende: string | null;
-  anwesenheit: string | null;
+  problemstellung: string | null;
+  zielsetzung: string | null;
+  literaturhinweise: string | null;
+  weitere_informationen: string | null;
+  angebot_bis: string | null;
+  anwesenheit_standort: string | null;
   dualer_partner: string | null;
-  rahmenbedingungen: string | null;
-  sprachkenntnisse: string | null;
+  sprache: string | null;
   betreuer_name: string | null;
   betreuer_email: string | null;
+  betreuer_telefon: string | null;
+  betreuer_standort: string | null;
   freigegeben_am: string | null;
 }
 
@@ -40,6 +44,13 @@ export async function ladeThemen(): Promise<Thema[]> {
 
 export async function ladeThema(id: number): Promise<Thema | undefined> {
   return (await ladeThemen()).find((t) => t.id === id);
+}
+
+/** Ein Thema wird angeboten, bis das Datum "angebot_bis" erreicht ist (Tag einschließlich). */
+export function wirdAngeboten(t: Thema, heute = new Date()): boolean {
+  if (!t.angebot_bis) return true;
+  const iso = heute.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }); // JJJJ-MM-TT
+  return t.angebot_bis.slice(0, 10) >= iso;
 }
 
 /**
