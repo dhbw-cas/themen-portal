@@ -14,9 +14,6 @@ try {
 Astro.response.headers.set('Cache-Control', 'public, max-age=60');
 
 const p = Astro.url.searchParams;
-const jahre = [...new Set(alle.map((t) => t.jahr))].sort((a, b) => b - a);
-const jahrParam = Number(p.get('jahr'));
-const jahr = jahre.includes(jahrParam) ? jahrParam : jahre[0];
 const bereich = (p.get('bereich') ?? '') as Bereich | '';
 const studiengang = p.get('studiengang') ?? '';
 const fachgebiet = p.get('fachgebiet') ?? '';
@@ -25,13 +22,13 @@ const sprache = p.get('sprache') ?? '';
 const standort = p.get('standort') ?? '';
 const q = (p.get('q') ?? '').trim();
 
-const imJahr = alle.filter((t) => t.jahr === jahr);
+const angeboten = alle;
 const optionen = {
-  studiengang: eindeutig(imJahr.flatMap((t) => liste(t.studiengaenge))),
-  fachgebiet: eindeutig(imJahr.flatMap((t) => liste(t.fachgebiet))),
-  schwerpunkt: eindeutig(imJahr.flatMap((t) => liste(t.schwerpunkte))),
-  sprache: eindeutig(imJahr.flatMap((t) => liste(t.sprache))),
-  standort: eindeutig(imJahr.flatMap((t) => (t.betreuer_standort ? [t.betreuer_standort] : []))),
+  studiengang: eindeutig(angeboten.flatMap((t) => liste(t.studiengaenge))),
+  fachgebiet: eindeutig(angeboten.flatMap((t) => liste(t.fachgebiet))),
+  schwerpunkt: eindeutig(angeboten.flatMap((t) => liste(t.schwerpunkte))),
+  sprache: eindeutig(angeboten.flatMap((t) => liste(t.sprache))),
+  standort: eindeutig(angeboten.flatMap((t) => (t.betreuer_standort ? [t.betreuer_standort] : []))),
 };
 
 const suchtext = (t: Thema) =>
@@ -40,7 +37,7 @@ const suchtext = (t: Thema) =>
     .join(' ')
     .toLowerCase();
 
-const treffer = imJahr.filter(
+const treffer = angeboten.filter(
   (t) =>
     (!bereich || bereicheVon(t).includes(bereich)) &&
     (!studiengang || liste(t.studiengaenge).includes(studiengang)) &&
@@ -57,11 +54,10 @@ const filterAktiv = !!(bereich || studiengang || fachgebiet || schwerpunkt || sp
 function link(aenderung: Record<string, string>) {
   const u = new URLSearchParams(p);
   for (const [k, v] of Object.entries(aenderung)) v ? u.set(k, v) : u.delete(k);
-  if (jahr) u.set('jahr', String(jahr));
   const s = u.toString();
   return s ? `/?${s}#themen` : '/#themen';
 }
-const bereichAnzahl = (b: Bereich) => imJahr.filter((t) => bereicheVon(t).includes(b)).length;
+const bereichAnzahl = (b: Bereich) => angeboten.filter((t) => bereicheVon(t).includes(b)).length;
 ---
 
 <Layout titel="Themenbörse">
@@ -71,8 +67,8 @@ const bereichAnzahl = (b: Bereich) => imJahr.filter((t) => bereicheVon(t).includ
       <p class="hero-label">Themen für wissenschaftliche Arbeiten</p>
       <h1 class="hero-titel">Themenbörse des DHBW CAS</h1>
       <p class="hero-text">
-        Dozierende schlagen Themen vor, das Studiengangsmanagement prüft und gibt sie frei. Finden Sie hier ein
-        passendes Thema für Ihre Projekt- oder Masterarbeit.
+        Professorinnen und Professoren schlagen Themen vor, diese werden durch den Fachbereich geprüft und
+        freigegeben. Finde hier dein passendes Thema für deine Projekt- oder Studienarbeit.
       </p>
       <a class="btn" href="#themen">Themen entdecken ›</a>
     </div>
@@ -80,31 +76,23 @@ const bereichAnzahl = (b: Bereich) => imJahr.filter((t) => bereicheVon(t).includ
 
   <section class="container" id="themen" aria-labelledby="themen-titel">
     <div class="kopfzeile">
-      <h2 class="titel-serif" id="themen-titel">Freigegebene Themen {jahr}</h2>
-      {jahre.length > 1 && (
-        <nav class="jahre" aria-label="Jahr wählen">
-          {jahre.map((j) => (
-            <a href={`/?jahr=${j}#themen`} aria-current={j === jahr ? 'page' : undefined}>{j}</a>
-          ))}
-        </nav>
-      )}
+      <h2 class="titel-serif" id="themen-titel">Aktuelle Themen</h2>
     </div>
 
     {fehler ? (
-      <div class="hinweis">Die Themen können gerade nicht geladen werden. Bitte versuchen Sie es in wenigen Minuten erneut.</div>
+      <div class="hinweis">Die Themen können gerade nicht geladen werden. Bitte versuche es in wenigen Minuten erneut.</div>
     ) : alle.length === 0 ? (
-      <div class="hinweis">Aktuell sind noch keine Themen freigegeben. Schauen Sie bald wieder vorbei.</div>
+      <div class="hinweis">Aktuell sind keine Themen ausgeschrieben. Schau bald wieder vorbei.</div>
     ) : (
       <>
         <nav class="bereiche" aria-label="Nach Bereich filtern">
           <a class="bereich alle" href={link({ bereich: '' })} aria-current={!bereich ? 'true' : undefined}>Alle anzeigen</a>
-          {(Object.keys(BEREICHE) as Bereich[]).map((b) => (
+          {(Object.keys(BEREICHE) as Bereich[]).filter((b) => bereichAnzahl(b) > 0 || b === bereich).map((b) => (
             <a
               class="bereich"
               style={`--farbe:${BEREICHE[b].farbe}`}
               href={link({ bereich: b === bereich ? '' : b })}
               aria-current={b === bereich ? 'true' : undefined}
-              data-leer={bereichAnzahl(b) === 0 ? '' : undefined}
             >
               {BEREICHE[b].name} <span class="anzahl">{bereichAnzahl(b)}</span>
             </a>
@@ -112,7 +100,6 @@ const bereichAnzahl = (b: Bereich) => imJahr.filter((t) => bereicheVon(t).includ
         </nav>
 
         <form class="filter" method="get" action="/#themen" role="search">
-          <input type="hidden" name="jahr" value={jahr} />
           {bereich && <input type="hidden" name="bereich" value={bereich} />}
           <label class="feld feld-suche">
             <span>Suche</span>
@@ -155,20 +142,20 @@ const bereichAnzahl = (b: Bereich) => imJahr.filter((t) => bereicheVon(t).includ
           </label>
           <div class="filter-aktionen">
             <button class="btn btn-grau" type="submit">Filtern</button>
-            {filterAktiv && <a class="zuruecksetzen" href={`/?jahr=${jahr}#themen`}>Zurücksetzen</a>}
+            {filterAktiv && <a class="zuruecksetzen" href="/#themen">Zurücksetzen</a>}
           </div>
         </form>
 
         <p class="ergebnis" aria-live="polite">
           <strong>{treffer.length}</strong> {treffer.length === 1 ? 'Thema' : 'Themen'}
-          {filterAktiv ? ` von ${imJahr.length} gefunden` : ` im Jahr ${jahr}`}
+          {filterAktiv ? ` von ${angeboten.length} gefunden` : ' verfügbar'}
         </p>
 
         {treffer.length > 0 ? (
           <div class="raster">{treffer.map((t) => <ThemaCard thema={t} />)}</div>
         ) : (
           <div class="hinweis">
-            Keine Themen für diese Auswahl. <a href={`/?jahr=${jahr}#themen`}>Filter zurücksetzen</a>
+            Keine Themen für diese Auswahl. <a href="/#themen">Filter zurücksetzen</a>
           </div>
         )}
       </>
@@ -215,11 +202,6 @@ const bereichAnzahl = (b: Bereich) => imJahr.filter((t) => bereicheVon(t).includ
 
   #themen { padding-top: 3.2rem; scroll-margin-top: 90px; }
   .kopfzeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-  .jahre { display: flex; gap: 0.4rem; }
-  .jahre a {
-    padding: 0.4rem 0.8rem; border: 1px solid var(--hellgrau); color: var(--dunkelgrau); text-decoration: none; font-size: 0.95rem;
-  }
-  .jahre a[aria-current] { background: var(--dunkelgrau); border-color: var(--dunkelgrau); color: #fff; }
 
   .bereiche { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0.4rem 0 1.6rem; }
   .bereich {
@@ -234,7 +216,6 @@ const bereichAnzahl = (b: Bereich) => imJahr.filter((t) => bereicheVon(t).includ
   .bereich.alle:hover { color: var(--dunkelgrau); background: var(--flaeche); }
   .bereich[aria-current] { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--farbe); }
   .bereiche:has([aria-current]:not(.alle)) .bereich:not([aria-current]):not(.alle) { opacity: 0.45; }
-  .bereich[data-leer] { opacity: 0.35; }
   .anzahl { font-size: 0.8rem; background: rgba(255,255,255,.22); padding: 0.05rem 0.45rem; }
   .bereich.alle .anzahl { display: none; }
 

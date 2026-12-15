@@ -6,7 +6,7 @@ interface Props {
   beschreibung?: string;
 }
 
-const { titel, beschreibung = 'Themen für wissenschaftliche Arbeiten am DHBW Center for Advanced Studies – eingereicht von Dozierenden, freigegeben vom Studiengangsmanagement.' } = Astro.props;
+const { titel, beschreibung = 'Themen für wissenschaftliche Arbeiten am DHBW Center for Advanced Studies – vorgeschlagen von Professorinnen und Professoren, geprüft und freigegeben durch den Fachbereich.' } = Astro.props;
 const seitenTitel = titel === 'Themenbörse' ? 'Themenbörse | DHBW CAS' : `${titel} | Themenbörse DHBW CAS`;
 ---
 

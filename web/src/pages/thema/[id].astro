@@ -40,7 +40,6 @@ const mailBetreff = encodeURIComponent(`Interesse am Thema: ${t.titel}`);
   <div class="container">
     <nav class="pfad" aria-label="Brotkrumen">
       <a href="/">Themenbörse</a> <span aria-hidden="true">›</span>
-      <a href={`/?jahr=${t.jahr}#themen`}>{t.jahr}</a> <span aria-hidden="true">›</span>
       <span aria-current="page">Thema</span>
     </nav>
 
@@ -59,7 +58,7 @@ const mailBetreff = encodeURIComponent(`Interesse am Thema: ${t.titel}`);
           </section>
         ))}
 
-        <p class="zurueck"><a href={`/?jahr=${t.jahr}#themen`}>‹ Zurück zur Übersicht</a></p>
+        <p class="zurueck"><a href="/#themen">‹ Zurück zur Übersicht</a></p>
       </article>
 
       <aside class="steckbrief" aria-label="Steckbrief">
@@ -89,8 +88,6 @@ const mailBetreff = encodeURIComponent(`Interesse am Thema: ${t.titel}`);
               <dd>{sprachen.join(', ')}</dd>
             </>
           )}
-          <dt>Freigegeben für</dt>
-          <dd>{t.jahr}</dd>
         </dl>
         {(t.betreuer_name || t.betreuer_standort || t.betreuer_telefon) && (
           <div class="kontakt">
@@ -107,7 +104,7 @@ const mailBetreff = encodeURIComponent(`Interesse am Thema: ${t.titel}`);
           <a class="btn voll" href={`mailto:${t.betreuer_email}?subject=${mailBetreff}`}>Interesse melden</a>
         ) : (
           <p class="kontakt-hinweis">
-            Interesse? Wenden Sie sich an das Studiengangsmanagement Ihres Studiengangs.
+            Interesse? Wende dich an das Studiengangsmanagement deines Studiengangs.
           </p>
         )}
       </aside>
